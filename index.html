@@ -1,0 +1,763 @@
+
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda de Aulas - Calendário</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --roxo-escuro: #21172d;
+            --roxo: #7251a8;
+            --roxo-claro: #a78bca;
+            --fundo: #f5f2f8;
+            --card: #ffffff;
+            --texto: #29222f;
+            --texto-fraco: #a098a8;
+            --borda: #e7e0ed;
+            --vermelho: #bd6969;
+            --fundo-avaliacao: #f3ebfc;
+            --fundo-aula: #f8f5fc;
+            --hoje-cor: #2563eb; /* Azul para o dia de hoje */
+            --hoje-fundo: #eff6ff;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background: var(--fundo);
+            color: var(--texto);
+        }
+
+        header {
+            background: var(--roxo-escuro);
+            color: white;
+            padding: 40px 20px 60px;
+        }
+
+        .header-content {
+            max-width: 900px;
+            margin: auto;
+        }
+
+        .tag {
+            display: inline-block;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.15);
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        header h1 {
+            font-size: clamp(28px, 4vw, 42px);
+            margin-bottom: 8px;
+            letter-spacing: -1px;
+        }
+
+        header p {
+            color: #d8cee2;
+            font-size: 15px;
+            max-width: 600px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: -30px auto 60px;
+            padding: 0 15px;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .stat {
+            background: var(--card);
+            border: 1px solid var(--borda);
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 4px 15px rgba(43, 27, 58, 0.04);
+        }
+
+        .stat-label {
+            color: #776d82;
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .progress-container {
+            margin-top: 10px;
+            height: 6px;
+            background: #eee9f2;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .progress {
+            width: 0%;
+            height: 100%;
+            background: var(--roxo);
+            border-radius: 20px;
+            transition: width 0.6s ease;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        select {
+            border: 1px solid var(--borda);
+            background: white;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 14px;
+            color: var(--texto);
+            outline: none;
+            cursor: pointer;
+            width: 100%;
+            max-width: 280px;
+        }
+
+        /* NAVEGAÇÃO DO CALENDÁRIO */
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card);
+            border: 1px solid var(--borda);
+            border-radius: 16px 16px 0 0;
+            padding: 14px 16px;
+            border-bottom: none;
+            gap: 10px;
+        }
+
+        .calendar-header h2 {
+            font-size: clamp(15px, 4vw, 20px);
+            color: var(--roxo-escuro);
+            white-space: nowrap; /* Evita quebra de linha no ano */
+            text-align: center;
+        }
+
+        .btn-nav {
+            background: var(--fundo);
+            border: 1px solid var(--borda);
+            color: var(--texto);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13px;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-nav:hover:not(:disabled) {
+            background: var(--roxo);
+            color: white;
+            border-color: var(--roxo);
+        }
+
+        .btn-nav:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        /* GRADE DO CALENDÁRIO */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            background: var(--card);
+            border: 1px solid var(--borda);
+            border-radius: 0 0 16px 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(43, 27, 58, 0.05);
+        }
+
+        .day-header {
+            background: #f1edf5;
+            padding: 8px 2px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+            color: #655873;
+            border-bottom: 1px solid var(--borda);
+        }
+
+        .day-header.sexta-header {
+            color: var(--roxo);
+            background: #e9e0f3;
+        }
+
+        .day-cell {
+            height: 95px; /* Altura fixa garantida */
+            padding: 6px;
+            border-right: 1px solid #f2edf5;
+            border-bottom: 1px solid #f2edf5;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: #fcfcfd;
+            opacity: 0.35;
+            transition: 0.2s;
+            overflow: hidden;
+        }
+
+        .day-cell:nth-child(7n) {
+            border-right: none;
+        }
+
+        .day-cell.other-month {
+            opacity: 0.1;
+            background: #f7f6f9;
+        }
+
+        .day-header-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        .day-number {
+            font-size: 13px;
+            font-weight: bold;
+            color: var(--texto-fraco);
+        }
+
+        /* DESTAQUE DO DIA HOJE */
+        .day-cell.hoje-dia {
+            background: var(--hoje-fundo) !important;
+            border: 2px solid var(--hoje-cor) !important;
+            opacity: 1 !important;
+        }
+
+        .day-cell.hoje-dia .day-number {
+            color: var(--hoje-cor) !important;
+            font-weight: 800;
+        }
+
+        .badge-hoje {
+            background: var(--hoje-cor);
+            color: white;
+            font-size: 8px;
+            padding: 1px 4px;
+            border-radius: 4px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        /* DESTAQUES DE AULA */
+        .day-cell.aula-dia {
+            opacity: 1;
+            background: var(--fundo-aula);
+            border: 1px solid #dcd1e8;
+        }
+
+        .day-cell.aula-dia .day-number {
+            color: var(--roxo);
+        }
+
+        .day-cell.avaliacao-dia {
+            opacity: 1;
+            background: var(--fundo-avaliacao);
+            border: 2px solid var(--roxo);
+        }
+
+        .day-cell.avaliacao-dia .day-number {
+            color: var(--roxo-escuro);
+        }
+
+        .day-cell.sem-aula-dia {
+            opacity: 0.85;
+            background: #faf4f4;
+            border: 1px dashed #e8c4c4;
+        }
+
+        .day-cell.sem-aula-dia .day-number {
+            color: var(--vermelho);
+        }
+
+        .cell-content {
+            font-size: 10px;
+            margin-top: 2px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            overflow: hidden;
+        }
+
+        /* EVITA QUE A MATÉRIA DESTRUA O LAYOUT NO CELULAR */
+        .materia-nome {
+            font-weight: bold;
+            color: var(--texto);
+            line-height: 1.1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .badge-tag {
+            display: inline-block;
+            padding: 2px 4px;
+            border-radius: 4px;
+            font-size: 8px;
+            font-weight: bold;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: fit-content;
+            max-width: 100%;
+        }
+
+        .badge-aula {
+            background: #e4d8f3;
+            color: #583c85;
+        }
+
+        .badge-avaliacao-tag {
+            background: var(--roxo);
+            color: #fff;
+        }
+
+        .badge-sem-aula {
+            background: #f3d3d3;
+            color: #8c3b3b;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px 20px;
+            color: #8c8296;
+            font-size: 13px;
+        }
+
+        /* AJUSTES RESPONSIVOS PARA CELULAR */
+        @media (max-width: 600px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 0 8px;
+            }
+
+            .calendar-header {
+                padding: 12px 10px;
+            }
+
+            .day-cell {
+                height: 70px; /* Altura menor no mobile, mas uniforme */
+                padding: 4px 3px;
+            }
+
+            .day-number {
+                font-size: 11px;
+            }
+
+            .cell-content {
+                font-size: 9px;
+            }
+
+            .badge-tag {
+                font-size: 7px;
+                padding: 1px 3px;
+            }
+
+            .badge-hoje {
+                font-size: 7px;
+                padding: 1px 2px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="header-content">
+        <span class="tag">📅 Calendário de Estudos</span>
+        <h1>Agenda de Aulas</h1>
+        <p>
+            Calendário mensal das aulas de Teologia (agosto de 2026 a junho de 2027).
+        </p>
+    </div>
+</header>
+
+<main class="container">
+
+    <section class="dashboard">
+        <div class="stat">
+            <div class="stat-label">Progresso do curso</div>
+            <div class="stat-number">
+                <span id="aulasRealizadas">0</span>/36 aulas
+            </div>
+            <div class="progress-container">
+                <div class="progress" id="progress"></div>
+            </div>
+        </div>
+
+        <div class="stat">
+            <div class="stat-label">Matérias</div>
+            <div class="stat-number">12</div>
+        </div>
+
+        <div class="stat">
+            <div class="stat-label">Previsão de término</div>
+            <div class="stat-number">18/06/2027</div>
+        </div>
+    </section>
+
+    <div class="controls">
+        <select id="filtro">
+            <option value="todas">Todas as matérias</option>
+            <option value="avaliacoes">📝 Apenas avaliações</option>
+        </select>
+    </div>
+
+    <!-- NAVEGAÇÃO DO CALENDÁRIO -->
+    <div class="calendar-header">
+        <button class="btn-nav" id="btnAnt">‹ Ant</button>
+        <h2 id="mesAnoTitulo">Agosto 2026</h2>
+        <button class="btn-nav" id="btnProx">Próx ›</button>
+    </div>
+
+    <!-- GRADE DO CALENDÁRIO -->
+    <div class="calendar-grid" id="calendarGrid"></div>
+
+</main>
+
+
+
+<script>
+    const aulas = [
+        { data: "21/08/2026", materia: "Bibliologia", aula: 1 },
+        { data: "28/08/2026", materia: "Sem aula", tipo: "sem-aula" },
+        { data: "04/09/2026", materia: "Bibliologia", aula: 2 },
+        { data: "11/09/2026", materia: "Bibliologia", aula: 3 },
+
+        { data: "18/09/2026", materia: "Teontologia", aula: 1 },
+        { data: "25/09/2026", materia: "Teontologia", aula: 2 },
+        { data: "02/10/2026", materia: "Teontologia", aula: 3 },
+
+        { data: "09/10/2026", materia: "Sem aula", tipo: "sem-aula" },
+
+        { data: "16/10/2026", materia: "Panorama do A.T", aula: 1 },
+        { data: "23/10/2026", materia: "Panorama do A.T", aula: 2 },
+        { data: "30/10/2026", materia: "Panorama do A.T", aula: 3 },
+
+        { data: "06/11/2026", materia: "Panorama do N.T", aula: 1 },
+        { data: "13/11/2026", materia: "Sem aula", tipo: "sem-aula" },
+        { data: "20/11/2026", materia: "Panorama do N.T", aula: 2 },
+        { data: "27/11/2026", materia: "Panorama do N.T", aula: 3 },
+
+        { data: "04/12/2026", materia: "Seitas Religiosas", aula: 1 },
+        { data: "11/12/2026", materia: "Sem aula", tipo: "sem-aula" },
+        { data: "18/12/2026", materia: "Sem aula", tipo: "sem-aula" },
+        { data: "25/12/2026", materia: "Sem aula", tipo: "sem-aula" },
+
+        { data: "01/01/2027", materia: "Sem aula", tipo: "sem-aula" },
+        { data: "08/01/2027", materia: "Seitas Religiosas", aula: 2 },
+        { data: "15/01/2027", materia: "Seitas Religiosas", aula: 3 },
+
+        { data: "22/01/2027", materia: "Eclesiologia", aula: 1 },
+        { data: "29/01/2027", materia: "Eclesiologia", aula: 2 },
+        { data: "05/02/2027", materia: "Eclesiologia", aula: 3 },
+
+        { data: "12/02/2027", materia: "Hamartiologia", aula: 1 },
+        { data: "19/02/2027", materia: "Hamartiologia", aula: 2 },
+        { data: "26/02/2027", materia: "Hamartiologia", aula: 3 },
+
+        { data: "05/03/2027", materia: "Soteriologia", aula: 1 },
+        { data: "12/03/2027", materia: "Soteriologia", aula: 2 },
+        { data: "19/03/2027", materia: "Soteriologia", aula: 3 },
+
+        { data: "26/03/2027", materia: "Sem aula", tipo: "sem-aula" },
+
+        { data: "02/04/2027", materia: "Pneumatologia", aula: 1 },
+        { data: "09/04/2027", materia: "Pneumatologia", aula: 2 },
+        { data: "16/04/2027", materia: "Pneumatologia", aula: 3 },
+
+        { data: "23/04/2027", materia: "Homilética", aula: 1 },
+        { data: "30/04/2027", materia: "Homilética", aula: 2 },
+        { data: "07/05/2027", materia: "Homilética", aula: 3 },
+
+        { data: "14/05/2027", materia: "Hermenêutica", aula: 1 },
+        { data: "21/05/2027", materia: "Hermenêutica", aula: 2 },
+        { data: "28/05/2027", materia: "Hermenêutica", aula: 3 },
+
+        { data: "04/06/2027", materia: "Escatologia", aula: 1 },
+        { data: "11/06/2027", materia: "Escatologia", aula: 2 },
+        { data: "18/06/2027", materia: "Escatologia", aula: 3 }
+    ];
+
+    const mesesNomes = [
+        "Janeiro", "Fevereiro", "Março", "Abril",
+        "Maio", "Junho", "Julho", "Agosto",
+        "Setembro", "Outubro", "Novembro", "Dezembro"
+    ];
+
+    const diasSemanaCabecalho = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+
+    const mesesAgenda = [
+        { ano: 2026, mes: 7 }, // Agosto
+        { ano: 2026, mes: 8 }, // Setembro
+        { ano: 2026, mes: 9 }, // Outubro
+        { ano: 2026, mes: 10 },// Novembro
+        { ano: 2026, mes: 11 },// Dezembro
+        { ano: 2027, mes: 0 }, // Janeiro
+        { ano: 2027, mes: 1 }, // Fevereiro
+        { ano: 2027, mes: 2 }, // Março
+        { ano: 2027, mes: 3 }, // Abril
+        { ano: 2027, mes: 4 }, // Maio
+        { ano: 2027, mes: 5 }  // Junho
+    ];
+
+    let mesAtualIndex = 0;
+
+    const calendarGrid = document.getElementById("calendarGrid");
+    const mesAnoTitulo = document.getElementById("mesAnoTitulo");
+    const btnAnt = document.getElementById("btnAnt");
+    const btnProx = document.getElementById("btnProx");
+    const filtro = document.getElementById("filtro");
+
+    // Popula o filtro de matérias
+    const materias = [...new Set(aulas.filter(a => a.aula).map(a => a.materia))];
+    materias.forEach(materia => {
+        const option = document.createElement("option");
+        option.value = materia;
+        option.textContent = materia;
+        filtro.appendChild(option);
+    });
+
+    function converterData(dataStr) {
+        const p = dataStr.split("/");
+        return new Date(p[2], p[1] - 1, p[0]);
+    }
+
+    function formatarChaveData(d) {
+        const dia = String(d.getDate()).padStart(2, "0");
+        const mes = String(d.getMonth() + 1).padStart(2, "0");
+        return `${dia}/${mes}/${d.getFullYear()}`;
+    }
+
+    // Define o mês inicial baseado na data atual do sistema
+    function definirMesInicialHoje() {
+        const hoje = new Date();
+        const anoHoje = hoje.getFullYear();
+        const mesHoje = hoje.getMonth();
+
+        const idx = mesesAgenda.findIndex(m => m.ano === anoHoje && m.mes === mesHoje);
+        if (idx !== -1) {
+            mesAtualIndex = idx;
+        } else {
+            // Se hoje for anterior a agosto/2026, vai pro início; se for posterior a junho/2027, vai pro fim
+            if (hoje > new Date(2027, 5, 30)) {
+                mesAtualIndex = mesesAgenda.length - 1;
+            } else {
+                mesAtualIndex = 0;
+            }
+        }
+    }
+
+    function renderizarCalendario() {
+        const { ano, mes } = mesesAgenda[mesAtualIndex];
+        const filtroValor = filtro.value;
+
+        mesAnoTitulo.textContent = `${mesesNomes[mes]} ${ano}`;
+
+        btnAnt.disabled = mesAtualIndex === 0;
+        btnProx.disabled = mesAtualIndex === mesesAgenda.length - 1;
+
+        calendarGrid.innerHTML = "";
+
+        // Cabeçalhos dos dias
+        diasSemanaCabecalho.forEach((diaNome, idx) => {
+            const divHeader = document.createElement("div");
+            divHeader.className = `day-header ${idx === 4 ? 'sexta-header' : ''}`;
+            divHeader.textContent = diaNome;
+            calendarGrid.appendChild(divHeader);
+        });
+
+        const primeiroDiaMes = new Date(ano, mes, 1);
+        const ultimoDiaMes = new Date(ano, mes + 1, 0);
+        const totalDias = ultimoDiaMes.getDate();
+
+        let diaInicioSemana = primeiroDiaMes.getDay() - 1;
+        if (diaInicioSemana === -1) diaInicioSemana = 6;
+
+        // Células vazias do mês anterior
+        for (let i = 0; i < diaInicioSemana; i++) {
+            const emptyCell = document.createElement("div");
+            emptyCell.className = "day-cell other-month";
+            calendarGrid.appendChild(emptyCell);
+        }
+
+        const hoje = new Date();
+        const hojeStr = formatarChaveData(hoje);
+
+        // Preenchimento dos dias
+        for (let dia = 1; dia <= totalDias; dia++) {
+            const dataAtual = new Date(ano, mes, dia);
+            const dataStr = formatarChaveData(dataAtual);
+
+            const cell = document.createElement("div");
+            cell.className = "day-cell";
+
+            const headerBox = document.createElement("div");
+            headerBox.className = "day-header-box";
+
+            const numSpan = document.createElement("span");
+            numSpan.className = "day-number";
+            numSpan.textContent = dia;
+            headerBox.appendChild(numSpan);
+
+            // Verifica se este dia é O DIA DE HOJE
+            if (dataStr === hojeStr) {
+                cell.classList.add("hoje-dia");
+                const badgeHoje = document.createElement("span");
+                badgeHoje.className = "badge-hoje";
+                badgeHoje.textContent = "Hoje";
+                headerBox.appendChild(badgeHoje);
+            }
+
+            cell.appendChild(headerBox);
+
+            const evento = aulas.find(a => a.data === dataStr);
+
+            if (evento) {
+                let exibir = true;
+
+                if (filtroValor === "avaliacoes" && evento.aula !== 3) {
+                    exibir = false;
+                } else if (filtroValor !== "todas" && filtroValor !== "avaliacoes" && evento.materia !== filtroValor) {
+                    exibir = false;
+                }
+
+                if (exibir) {
+                    const content = document.createElement("div");
+                    content.className = "cell-content";
+
+                    if (evento.aula) {
+                        if (evento.aula === 3) {
+                            cell.classList.add("avaliacao-dia");
+                            content.innerHTML = `
+                                <div class="materia-nome" title="${evento.materia}">${evento.materia}</div>
+                                <span class="badge-tag badge-avaliacao-tag">Aula 3/3 • Avaliação</span>
+                            `;
+                        } else {
+                            cell.classList.add("aula-dia");
+                            content.innerHTML = `
+                                <div class="materia-nome" title="${evento.materia}">${evento.materia}</div>
+                                <span class="badge-tag badge-aula">Aula ${evento.aula}/3</span>
+                            `;
+                        }
+                    } else {
+                        cell.classList.add("sem-aula-dia");
+                        content.innerHTML = `
+                            <div class="materia-nome" style="color:#a45b5b;">Sem aula</div>
+                            <span class="badge-tag badge-sem-aula">Sem aula</span>
+                        `;
+                    }
+
+                    cell.appendChild(content);
+                }
+            }
+
+            calendarGrid.appendChild(cell);
+        }
+    }
+
+    function irParaPrimeiroMesDoFiltro() {
+        const filtroValor = filtro.value;
+        if (filtroValor === "todas") return;
+
+        const primeiraAula = aulas.find(a => {
+            if (filtroValor === "avaliacoes") return a.aula === 3;
+            return a.materia === filtroValor;
+        });
+
+        if (primeiraAula) {
+            const dataAula = converterData(primeiraAula.data);
+            const anoAula = dataAula.getFullYear();
+            const mesAula = dataAula.getMonth();
+
+            const idxMes = mesesAgenda.findIndex(m => m.ano === anoAula && m.mes === mesAula);
+
+            if (idxMes !== -1) {
+                mesAtualIndex = idxMes;
+            }
+        }
+    }
+
+    // Navegação
+    btnAnt.addEventListener("click", () => {
+        if (mesAtualIndex > 0) {
+            mesAtualIndex--;
+            renderizarCalendario();
+        }
+    });
+
+    btnProx.addEventListener("click", () => {
+        if (mesAtualIndex < mesesAgenda.length - 1) {
+            mesAtualIndex++;
+            renderizarCalendario();
+        }
+    });
+
+    filtro.addEventListener("change", () => {
+        irParaPrimeiroMesDoFiltro();
+        renderizarCalendario();
+    });
+
+    function atualizarProgresso() {
+        const total = aulas.filter(aula => aula.aula).length;
+        const hoje = new Date();
+
+        const realizadas = aulas.filter(aula => {
+            if (!aula.aula) return false;
+
+            const dataAula = converterData(aula.data);
+            
+            // Adiciona 1 dia para só considerar concluída no dia seguinte
+            const diaAposAula = new Date(dataAula);
+            diaAposAula.setDate(diaAposAula.getDate() + 1);
+            diaAposAula.setHours(0, 0, 0, 0);
+
+            return hoje >= diaAposAula;
+        }).length;
+
+        const porcentagem = Math.min((realizadas / total) * 100, 100);
+
+        document.getElementById("aulasRealizadas").textContent = realizadas;
+        document.getElementById("progress").style.width = `${porcentagem}%`;
+    }
+
+    definirMesInicialHoje();
+    renderizarCalendario();
+    atualizarProgresso();
+</script>
+
+</body>
+</html>
